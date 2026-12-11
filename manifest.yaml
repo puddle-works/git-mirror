@@ -7,6 +7,7 @@ license: MIT
 visibility: private
 labels:
   - puddlerouter-recipe
+  - effects-write
 additionalFiles:
   - README.md
   - LICENSE

@@ -39,10 +39,47 @@ Create the model instance the workflow runs:
 swamp model create @puddleworks/git-mirror git-mirror-model
 ```
 
-Run it:
+Check a target (reads only):
 
 ```bash
-swamp workflow run @puddleworks/git-mirror --input target=<target>
+swamp behavior run git-mirror-model status --input target=example-owner/swamp-dotfiles
+```
+
+Publish to it (this writes: it commits and pushes to the target repo):
+
+```bash
+swamp workflow run @puddleworks/git-mirror --input target=example-owner/swamp-dotfiles \
+  --input publish=true --input source=$HOME/dotfiles --input paths=zsh,git/config \
+  --input exclude='.env,*.pem,secrets/**'
+```
+
+What each does:
+
+- `status` (the recipe's method) only reads: the repo's visibility from
+  `gh repo view`, the branch's head from `git ls-remote`, and the last publish
+  recorded for the repo. With no recorded publish it gives no answer, and the
+  recipe says "No publish has been recorded for that repo."
+- `run` with `publish` false does the same. With `publish=true` it copies the
+  listed paths exactly as committed at `sourceRef` (never the working tree,
+  never the source's history), refuses the whole publish if any file matches
+  `exclude` (a pattern matches at any depth unless it starts with `/`), makes
+  each listed folder in the target an exact copy, commits as the source
+  commit's author (or `authorName`/`authorEmail`), pushes only as a
+  fast-forward with no force of any kind, reads the head back with
+  `git ls-remote`, and records the publish only when it equals the commit. If
+  the paths already match, it pushes nothing and records the publish at the
+  current head. Any refusal fails the run and says nothing was pushed.
+- The record keeps the plain `https://github.com/OWNER/NAME.git` URL and the
+  source checkout's folder name only; git and gh use their own logins, and no
+  credential is recorded.
+
+The extension is labelled `effects-write`, so the recipe asks for a yes before
+it answers. To have it answer at once, vouch for the read-only method in your
+`puddlerouter.yaml`:
+
+```yaml
+reads:
+  - '@puddleworks/git-mirror status'
 ```
 
 Test it:
@@ -50,7 +87,7 @@ Test it:
 ```bash
 DENO=$(swamp doctor extensions --json | jq -r '.denoPath')
 $DENO check extensions/models/git_mirror.ts
-$DENO test extensions/models/git_mirror_test.ts
+$DENO test --allow-read --allow-write --allow-run --allow-env extensions/models/
 ```
 
 CI (`.github/workflows/ci.yml`) runs the tests and a publish dry run. The
