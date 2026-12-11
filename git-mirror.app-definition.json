@@ -1,0 +1,7 @@
+{
+  "apiVersion": "puddleworks.dev/app-definition/v1",
+  "kind": "AppDefinition",
+  "extension": "@puddleworks/git-mirror",
+  "workflow": "@puddleworks/git-mirror",
+  "settings": []
+}
