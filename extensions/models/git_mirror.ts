@@ -3,7 +3,15 @@
  *
  * For one target GitHub repo, report its branch's remote head, the repo's visibility and whether the head matches the last publish recorded for it; and, only when publish is true, copy selected paths from a source checkout's ref into that branch, refuse excluded files, commit, push only as a fast-forward and confirm the remote head.
  *
- * Output: Status (publish false): the repo, branch, visibility, the remote head read with git ls-remote, the last recorded publish (source ref and SHA, target SHA, time) and whether the head matches it, with one line of text per fact; no answer when no publish is recorded for the repo, so the recipe says No publish has been recorded for that repo. Publish (publish true): the files added, changed and removed, the commit, and the remote head read back with git ls-remote and whether it equals the commit; the publish is recorded in swamp data, one record per target repo, with a credential-free remote URL, once the read-back equals the pushed commit.
+ * Output: Status (publish false): the repo, branch, visibility, the remote head
+ * read with git ls-remote, the last recorded publish (source ref and SHA,
+ * target SHA, time) and whether the head matches it, with one line of text per
+ * fact; no answer when no publish is recorded for the repo, so the recipe says
+ * No publish has been recorded for that repo. Publish (publish true): the files
+ * added, changed and removed, the commit, and the remote head read back with
+ * git ls-remote and whether it equals the commit; the publish is recorded in
+ * swamp data, one record per target repo, with a credential-free remote URL,
+ * once the read-back equals the pushed commit.
  *
  * Out of scope:
  * - Creating target repos (see #93)
@@ -80,7 +88,15 @@ export const ItemSchema = z.object({
 export type Item = z.infer<typeof ItemSchema>;
 
 /**
- * One run's result. Status (publish false): the repo, branch, visibility, the remote head read with git ls-remote, the last recorded publish (source ref and SHA, target SHA, time) and whether the head matches it, with one line of text per fact; no answer when no publish is recorded for the repo, so the recipe says No publish has been recorded for that repo. Publish (publish true): the files added, changed and removed, the commit, and the remote head read back with git ls-remote and whether it equals the commit; the publish is recorded in swamp data, one record per target repo, with a credential-free remote URL, once the read-back equals the pushed commit.
+ * One run's result. Status (publish false): the repo, branch, visibility, the
+ * remote head read with git ls-remote, the last recorded publish (source ref
+ * and SHA, target SHA, time) and whether the head matches it, with one line of
+ * text per fact; no answer when no publish is recorded for the repo, so the
+ * recipe says No publish has been recorded for that repo. Publish (publish
+ * true): the files added, changed and removed, the commit, and the remote head
+ * read back with git ls-remote and whether it equals the commit; the publish is
+ * recorded in swamp data, one record per target repo, with a credential-free
+ * remote URL, once the read-back equals the pushed commit.
  */
 export const ResultSchema = z.object({
   args: RunArgsSchema,
@@ -158,6 +174,7 @@ async function exec(
   args: string[],
   opts: { cwd?: string; env?: Record<string, string>; stdin?: Uint8Array } = {},
 ): Promise<Ran> {
+  // swamp-quality-ignore deno-command: running git and gh is the purpose of this extension; arguments are passed as an array, never through a shell
   const child = new Deno.Command(cmd, {
     args,
     cwd: opts.cwd,
@@ -765,7 +782,16 @@ export const model = {
   resources: {
     result: {
       description:
-        "Status (publish false): the repo, branch, visibility, the remote head read with git ls-remote, the last recorded publish (source ref and SHA, target SHA, time) and whether the head matches it, with one line of text per fact; no answer when no publish is recorded for the repo, so the recipe says No publish has been recorded for that repo. Publish (publish true): the files added, changed and removed, the commit, and the remote head read back with git ls-remote and whether it equals the commit; the publish is recorded in swamp data, one record per target repo, with a credential-free remote URL, once the read-back equals the pushed commit.",
+        "Status (publish false): the repo, branch, visibility, the remote head " +
+        "read with git ls-remote, the last recorded publish (source ref and " +
+        "SHA, target SHA, time) and whether the head matches it, with one line " +
+        "of text per fact; no answer when no publish is recorded for the repo, " +
+        "so the recipe says No publish has been recorded for that repo. Publish" +
+        " (publish true): the files added, changed and removed, the commit, and" +
+        " the remote head read back with git ls-remote and whether it equals " +
+        "the commit; the publish is recorded in swamp data, one record per " +
+        "target repo, with a credential-free remote URL, once the read-back " +
+        "equals the pushed commit.",
       schema: ResultSchema,
       lifetime: "infinite" as const,
       garbageCollection: 20,
