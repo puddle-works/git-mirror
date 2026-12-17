@@ -310,7 +310,10 @@ async function world(
 }
 
 function args(over: Partial<ReturnType<typeof RunArgsSchema.parse>>) {
-  return RunArgsSchema.parse({ target: "example-owner/swamp-dotfiles", ...over });
+  return RunArgsSchema.parse({
+    target: "example-owner/swamp-dotfiles",
+    ...over,
+  });
 }
 
 async function runIn(
@@ -341,7 +344,9 @@ Deno.test("AC1, AC2: status answers head, visibility and a match after a publish
   });
   const src = `${w.root}/src`;
   const sha = await makeRepo(src, SOURCE_FILES);
-  for (const target of ["example-owner/swamp-dotfiles", "example-owner/dotfiles"]) {
+  for (
+    const target of ["example-owner/swamp-dotfiles", "example-owner/dotfiles"]
+  ) {
     await runIn(w, { target, publish: true, source: src, paths: "zsh" });
     const pushed = await head(w.bares[target]);
     const items = await runIn(w, { target });
@@ -491,37 +496,42 @@ Deno.test("AC4: files come from sourceRef, not the working tree", async () => {
   );
 });
 
-for (
-  const [exclude, file] of [[".env", "zsh/.env"], [
-    "secrets/**",
-    "zsh/secrets/key",
-  ], ["*.pem", "zsh/id.pem"]]
-) {
-  Deno.test(`AC4: an excluded file (${exclude}) refuses the whole publish and pushes nothing`, async () => {
-    await using w = await world({
-      "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
-    });
-    const src = `${w.root}/src`;
-    await makeRepo(src, { ...SOURCE_FILES, [file]: "secret\n" });
-    const before = await head(w.bares["example-owner/swamp-dotfiles"]);
-    const err = await assertRejects(
-      () =>
-        runIn(w, {
-          publish: true,
-          source: src,
-          paths: "zsh,other.txt",
-          exclude: `foo.txt, ${exclude}`,
-        }),
-    );
-    assertStringIncludes((err as Error).message, file);
-    assertStringIncludes(
-      (err as Error).message,
-      "Nothing was committed or pushed",
-    );
-    assertEquals(await head(w.bares["example-owner/swamp-dotfiles"]), before);
-    assertEquals(w.store.writes, 0);
+async function excludedFileRefuses(exclude: string, file: string) {
+  await using w = await world({
+    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
   });
+  const src = `${w.root}/src`;
+  await makeRepo(src, { ...SOURCE_FILES, [file]: "secret\n" });
+  const before = await head(w.bares["example-owner/swamp-dotfiles"]);
+  const err = await assertRejects(
+    () =>
+      runIn(w, {
+        publish: true,
+        source: src,
+        paths: "zsh,other.txt",
+        exclude: `foo.txt, ${exclude}`,
+      }),
+  );
+  assertStringIncludes((err as Error).message, file);
+  assertStringIncludes(
+    (err as Error).message,
+    "Nothing was committed or pushed",
+  );
+  assertEquals(await head(w.bares["example-owner/swamp-dotfiles"]), before);
+  assertEquals(w.store.writes, 0);
 }
+
+Deno.test("AC4: an excluded file (.env) refuses the whole publish and pushes nothing", async () => {
+  await excludedFileRefuses(".env", "zsh/.env");
+});
+
+Deno.test("AC4: an excluded file (secrets/**) refuses the whole publish and pushes nothing", async () => {
+  await excludedFileRefuses("secrets/**", "zsh/secrets/key");
+});
+
+Deno.test("AC4: an excluded file (*.pem) refuses the whole publish and pushes nothing", async () => {
+  await excludedFileRefuses("*.pem", "zsh/id.pem");
+});
 
 Deno.test("AC4: an exclude pattern is matched against the target path too", async () => {
   await using w = await world({
@@ -554,7 +564,9 @@ Deno.test("AC5: after a publish, the head read back equals the pushed commit and
   assertEquals(fact(items, "readBack").value, pushed);
   assertEquals(fact(items, "equal").value, true);
   assertStringIncludes(fact(items, "readBack").text, "ls-remote");
-  const record = w.store.records.get(recordName("example-owner/swamp-dotfiles"))!;
+  const record = w.store.records.get(
+    recordName("example-owner/swamp-dotfiles"),
+  )!;
   assertEquals(record.targetSha, pushed);
   assertEquals(record.sourceSha, sha);
   assertEquals(record.branch, "main");
@@ -658,7 +670,9 @@ Deno.test("5A: paths that already match push nothing but record the publish", as
   assertEquals(await head(bare), before);
   assertEquals(fact(items, "commit").value, null);
   assertStringIncludes(fact(items, "commit").text, "Nothing to publish");
-  const record = w.store.records.get(recordName("example-owner/swamp-dotfiles"))!;
+  const record = w.store.records.get(
+    recordName("example-owner/swamp-dotfiles"),
+  )!;
   assertEquals(record.targetSha, before);
   assertEquals(record.pushed, false);
   assertEquals(fact(await runIn(w, {}), "matches").value, true);
@@ -682,7 +696,9 @@ Deno.test("the record has a credential-free URL and no absolute source path", as
   const src = `${w.root}/dotfiles`;
   await makeRepo(src, SOURCE_FILES);
   await runIn(w, { publish: true, source: src, paths: "zsh" });
-  const record = w.store.records.get(recordName("example-owner/swamp-dotfiles"))!;
+  const record = w.store.records.get(
+    recordName("example-owner/swamp-dotfiles"),
+  )!;
   assertEquals(
     record.remoteUrl,
     "https://github.com/example-owner/swamp-dotfiles.git",
@@ -767,7 +783,9 @@ Deno.test("recipe: both agreed phrases match and capture the repo", async () => 
   ) as { tags: { puddlerouterRecipe: string } };
   const tag = JSON.parse(recipe.tags.puddlerouterRecipe);
   const repoShape = /^[A-Za-z0-9-]+\/[\w.-]+$/;
-  for (const repo of ["example-owner/swamp-dotfiles", "example-owner/dotfiles"]) {
+  for (
+    const repo of ["example-owner/swamp-dotfiles", "example-owner/dotfiles"]
+  ) {
     const m = new RegExp(tag.pattern).exec(`mirror status ${repo}`);
     assert(m, repo);
     assertEquals(m[1], repo);
@@ -812,7 +830,9 @@ Deno.test("the status method answers as run does and writes only its result", as
   await runIn(w, { publish: true, source: src, paths: "zsh" });
   const bare = w.bares["example-owner/swamp-dotfiles"];
   const refs = await git(bare, "for-each-ref");
-  const record = w.store.records.get(recordName("example-owner/swamp-dotfiles"))!;
+  const record = w.store.records.get(
+    recordName("example-owner/swamp-dotfiles"),
+  )!;
   const writes: Array<{ specName: string; data: Record<string, unknown> }> = [];
   const out = await model.methods.status.execute({
     target: "example-owner/swamp-dotfiles",
@@ -825,7 +845,9 @@ Deno.test("the status method answers as run does and writes only its result", as
     },
     readResource: (name) =>
       Promise.resolve(
-        name === recordName("example-owner/swamp-dotfiles") ? { ...record } : null,
+        name === recordName("example-owner/swamp-dotfiles")
+          ? { ...record }
+          : null,
       ),
   });
   assertEquals(out.dataHandles.length, 1);
@@ -929,27 +951,32 @@ Deno.test("an empty repo with no default branch needs branch", async () => {
   assertEquals(await head(w.bares["example-owner/swamp-dotfiles"]), null);
 });
 
-for (
-  const [exclude, file] of [["secrets", "zsh/secrets/key"], [
-    ".ssh",
-    "zsh/.ssh/id_ed25519",
-  ], ["zsh/private", "zsh/private/a/b"]]
-) {
-  Deno.test(`R2-F1: a folder pattern (${exclude}) refuses every file below that folder`, async () => {
-    await using w = await world({
-      "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
-    });
-    const src = `${w.root}/src`;
-    await makeRepo(src, { ...SOURCE_FILES, [file]: "secret\n" });
-    const before = await head(w.bares["example-owner/swamp-dotfiles"]);
-    await assertRejects(
-      () => runIn(w, { publish: true, source: src, paths: "zsh", exclude }),
-      Error,
-      file,
-    );
-    assertEquals(await head(w.bares["example-owner/swamp-dotfiles"]), before);
+async function folderPatternRefuses(exclude: string, file: string) {
+  await using w = await world({
+    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
   });
+  const src = `${w.root}/src`;
+  await makeRepo(src, { ...SOURCE_FILES, [file]: "secret\n" });
+  const before = await head(w.bares["example-owner/swamp-dotfiles"]);
+  await assertRejects(
+    () => runIn(w, { publish: true, source: src, paths: "zsh", exclude }),
+    Error,
+    file,
+  );
+  assertEquals(await head(w.bares["example-owner/swamp-dotfiles"]), before);
 }
+
+Deno.test("R2-F1: a folder pattern (secrets) refuses every file below that folder", async () => {
+  await folderPatternRefuses("secrets", "zsh/secrets/key");
+});
+
+Deno.test("R2-F1: a folder pattern (.ssh) refuses every file below that folder", async () => {
+  await folderPatternRefuses(".ssh", "zsh/.ssh/id_ed25519");
+});
+
+Deno.test("R2-F1: a folder pattern (zsh/private) refuses every file below that folder", async () => {
+  await folderPatternRefuses("zsh/private", "zsh/private/a/b");
+});
 
 Deno.test("R2-F3: the target's .gitattributes can't change a copied blob", async () => {
   await using w = await world({
@@ -966,7 +993,13 @@ Deno.test("R2-F3: the target's .gitattributes can't change a copied blob", async
   const srcTree = await git(src, "ls-tree", "-r", "HEAD", "zsh");
   await runIn(w, { publish: true, source: src, paths: "zsh" });
   assertEquals(
-    await git(w.bares["example-owner/swamp-dotfiles"], "ls-tree", "-r", "main", "zsh"),
+    await git(
+      w.bares["example-owner/swamp-dotfiles"],
+      "ls-tree",
+      "-r",
+      "main",
+      "zsh",
+    ),
     srcTree,
   );
 });
@@ -995,4 +1028,100 @@ Deno.test("R2-F3: a global hooks path can't run on the commit", async () => {
     Deno.env.delete("GIT_CONFIG_KEY_0");
     Deno.env.delete("GIT_CONFIG_VALUE_0");
   }
+});
+
+// ---------------------------------------------------------------------------
+// Review round 1: CR1-F1 (each run keeps its own store) and CR1-F2 (logging).
+// ---------------------------------------------------------------------------
+
+function later<T>(ms: number, fn: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) =>
+    setTimeout(() => fn().then(resolve, reject), ms)
+  );
+}
+
+Deno.test("CR1-F1: two runs at once each read their own store", async () => {
+  await using w = await world({
+    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+  });
+  const src = `${w.root}/src`;
+  await makeRepo(src, SOURCE_FILES);
+  await runIn(w, { publish: true, source: src, paths: "zsh" });
+  const status = () => run(args({}), SETTINGS) as Promise<Item[]>;
+  // The first run starts first and finishes first; the second is still
+  // running with its own, empty, store when the first reads its record.
+  const [first, second] = await Promise.all([
+    withStore(w.store, () => later(10, status)),
+    withStore(new MemoryStore(), () => later(400, status)),
+  ]);
+  assertEquals(fact(first, "matches").value, true);
+  assertEquals(second, []);
+});
+
+interface Logged {
+  level: string;
+  message: string;
+  props: Record<string, unknown>;
+}
+
+function recorder(logs: Logged[]) {
+  const at = (level: string) => (message: string, props = {}) => {
+    logs.push({ level, message, props });
+  };
+  return {
+    debug: at("debug"),
+    info: at("info"),
+    warn: at("warn"),
+    error: at("error"),
+  };
+}
+
+Deno.test("CR1-F2: run logs at info when it starts and when it ends, never the source path", async () => {
+  const source = "/private/source/checkout-path";
+  using _runStub = stub(behaviour, "run", () =>
+    Promise.resolve([
+      { fact: "commit", value: "c0ffee1234", text: "Committed c0ffee1." },
+    ]));
+  const logs: Logged[] = [];
+  await model.methods.run.execute(
+    RunArgsSchema.parse({
+      target: "example-owner/dotfiles",
+      branch: "main",
+      publish: true,
+      source,
+      paths: "zsh",
+    }),
+    {
+      globalArgs: SETTINGS,
+      writeResource: (_s, name) => Promise.resolve({ name }),
+      logger: recorder(logs),
+    },
+  );
+  const info = logs.filter((l) => l.level === "info");
+  assert(info.length >= 2, JSON.stringify(logs));
+  assertEquals(info[0].props.target, "example-owner/dotfiles");
+  assertEquals(info[0].props.branch, "main");
+  assertEquals(info.at(-1)!.props.target, "example-owner/dotfiles");
+  assertEquals(info.at(-1)!.props.commit, "c0ffee1234");
+  assert(!JSON.stringify(logs).includes(source), JSON.stringify(logs));
+});
+
+Deno.test("CR1-F2: status logs at info when it starts and when it ends", async () => {
+  await using _w = await world({
+    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+  });
+  const logs: Logged[] = [];
+  await model.methods.status.execute(
+    StatusArgsSchema.parse({ target: "example-owner/swamp-dotfiles" }),
+    {
+      globalArgs: SETTINGS,
+      writeResource: (_s, name) => Promise.resolve({ name }),
+      readResource: () => Promise.resolve(null),
+      logger: recorder(logs),
+    },
+  );
+  const info = logs.filter((l) => l.level === "info");
+  assert(info.length >= 2, JSON.stringify(logs));
+  assertEquals(info[0].props.target, "example-owner/swamp-dotfiles");
+  assertEquals(info.at(-1)!.props.target, "example-owner/swamp-dotfiles");
 });

@@ -30,6 +30,7 @@
  */
 import { z } from "npm:zod@4";
 import { globToRegExp } from "jsr:@std/path@1.1.2";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 /** Settings fixed once per model instance by the builder, not the person running it. */
 export const GlobalArgsSchema = z.object({});
@@ -133,20 +134,20 @@ const NO_STORE: Store = {
   read: () => Promise.resolve(null),
   write: () => Promise.reject(new Error("No store to record the publish in.")),
 };
-let currentStore: Store = NO_STORE;
+// Each run's store travels with its own async context, so runs that overlap in
+// one process never see each other's store.
+const stores = new AsyncLocalStorage<Store>();
+
+function currentStore(): Store {
+  return stores.getStore() ?? NO_STORE;
+}
 
 /** Runs `fn` with `store` as the place publish records are read and written. */
-export async function withStore<T>(
+export function withStore<T>(
   store: Store,
   fn: () => Promise<T>,
 ): Promise<T> {
-  const before = currentStore;
-  currentStore = store;
-  try {
-    return await fn();
-  } finally {
-    currentStore = before;
-  }
+  return stores.run(store, fn);
 }
 
 /** The name of a target repo's publish record: one per repo, lower case. */
@@ -412,7 +413,7 @@ export async function status(args: StatusArgs): Promise<Item[]> {
     throw new Error(`target must be owner/name, not "${args.target}".`);
   }
   const info = await behaviour.repoInfo(args.target);
-  const record = await currentStore.read(recordName(args.target));
+  const record = await currentStore().read(recordName(args.target));
   const branch = args.branch || record?.branch || info.defaultBranch;
   if (!record || record.branch !== branch) return [];
   const head = await behaviour.lsRemote(
@@ -512,7 +513,7 @@ async function publish(args: RunArgs): Promise<Item[]> {
   }
 
   const info = await behaviour.repoInfo(args.target);
-  const record = await currentStore.read(recordName(args.target));
+  const record = await currentStore().read(recordName(args.target));
   const branch = args.branch || record?.branch || info.defaultBranch;
   if (!branch) {
     throw new Error(`${args.target} has no default branch: give branch.`);
@@ -706,7 +707,7 @@ async function publish(args: RunArgs): Promise<Item[]> {
       pushed: pushedSha !== null,
       publishedAt: new Date().toISOString(),
     };
-    await currentStore.write(recordName(args.target), rec);
+    await currentStore().write(recordName(args.target), rec);
     return [
       copiedItem,
       commitItem,
@@ -755,6 +756,17 @@ interface MethodContext {
     data: Record<string, unknown>,
   ) => Promise<{ name: string }>;
   readResource?: (name: string) => Promise<Record<string, unknown> | null>;
+  logger?: Logger;
+}
+
+/** The part of swamp's method logger this extension uses. */
+interface Logger {
+  info(message: string, props?: Record<string, unknown>): void;
+}
+
+/** The commit a publish made, from its items, or null. */
+function committed(items: Item[]): unknown {
+  return items.find((i) => i.fact === "commit")?.value ?? null;
 }
 
 /** The model's `publish` resource as a Store; the handles of records written go in `handles`. */
@@ -810,11 +822,27 @@ export const model = {
         "For one target GitHub repo, report its branch's remote head, the repo's visibility and whether the head matches the last publish recorded for it; and, only when publish is true, copy selected paths from a source checkout's ref into that branch, refuse excluded files, commit, push only as a fast-forward and confirm the remote head.",
       arguments: RunArgsSchema,
       execute: async (args: RunArgs, context: MethodContext) => {
+        context.logger?.info(
+          "git-mirror run on {target} (branch {branch}, publish {publish})",
+          {
+            target: args.target,
+            branch: args.branch || "(default)",
+            publish: args.publish,
+          },
+        );
         const handles: Array<{ name: string }> = [];
         const items = await withStore(
           storeFrom(context, handles),
           () => behaviour.run(args, context.globalArgs),
         ) as Item[];
+        context.logger?.info(
+          "git-mirror run on {target} done: {count} facts, commit {commit}",
+          {
+            target: args.target,
+            count: items.length,
+            commit: committed(items),
+          },
+        );
         const result: Result = { args, items, ranAt: new Date().toISOString() };
         const handle = await context.writeResource("result", "result", result);
         return { dataHandles: [handle, ...handles] };
@@ -825,9 +853,23 @@ export const model = {
         "Read-only: for one target GitHub repo, report its branch's remote head (git ls-remote), the repo's visibility and whether the head matches the last publish recorded for it. Takes only target and branch, never copies, commits or pushes, and writes only its result. The recipe calls this.",
       arguments: StatusArgsSchema,
       execute: async (args: StatusArgs, context: MethodContext) => {
+        context.logger?.info(
+          "git-mirror status of {target} (branch {branch})",
+          {
+            target: args.target,
+            branch: args.branch || "(default)",
+          },
+        );
         const items = await withStore(
           storeFrom(context, []),
           () => status(args),
+        );
+        context.logger?.info(
+          "git-mirror status of {target} done: {count} facts",
+          {
+            target: args.target,
+            count: items.length,
+          },
         );
         const full = RunArgsSchema.parse({
           target: args.target,
