@@ -84,7 +84,7 @@ It holds one puddle: one extension with one bounded purpose.
 Publish selected files to another git repo. Built by puddleworks-factory from the app spec `git-mirror`;
 the specification below was agreed before it was handed over.
 
-Spec: [where it was agreed](http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c), version 1, hash `0b5eea3dc325798737a4b4e468d148883d48d819b66e34cd72d1ac190ef2dda2`.
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c), version 2, hash `5e5262065e6e0ee675b7e224cf63a8cac10ba63b35865064e25a3f0d1090bd6b`.
 
 ## Bounded purpose
 
