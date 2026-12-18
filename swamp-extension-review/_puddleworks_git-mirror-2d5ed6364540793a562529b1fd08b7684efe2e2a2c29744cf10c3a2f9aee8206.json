@@ -1,0 +1,82 @@
+{
+  "extension": "@puddleworks/git-mirror",
+  "version": "2026.12.11.1",
+  "reviewedAt": "2026-12-18T17:42:12Z",
+  "dimensions": [
+    {
+      "id": "credentials-secrets",
+      "verdict": "pass",
+      "note": "No settings, no secrets: git and gh use their own logins. The record's remoteUrl is built from OWNER/NAME, never from the test seam. scrub() removes user:pass@ from git and gh errors. No credential is written to any resource. The new log lines carry only target, branch, publish, fact count and commit. (carried from round 2)"
+    },
+    {
+      "id": "logging-quality",
+      "verdict": "pass",
+      "note": "CR1-F2 is fixed: run and status each log at info on entry and on completion, with structured placeholders (target, branch, publish, count, commit) and never the source path. Both logging tests fail on round 1's code and pass here. (carried from round 2)"
+    },
+    {
+      "id": "error-handling",
+      "verdict": "pass",
+      "note": "Every refusal throws before any push or record write, with an actionable message ('Nothing was pushed' or 'Nothing was committed or pushed', with the files or heads). A read-back mismatch after a push throws and records nothing. Exec failures carry git's or gh's stderr. (carried from round 2)"
+    },
+    {
+      "id": "testing-completeness",
+      "verdict": "pass",
+      "note": "46 tests pass, using real git against temp bare repos and covering success and failure paths. Round 1's gap is closed: a test runs two overlapping executions and fails on round 1's code. The six exclude tests now have literal names and keep the same assertions. The real repoInfo parse is still only stubbed in tests; round 1 ran it for real and it parsed correctly. (carried from round 2)"
+    },
+    {
+      "id": "idempotency-resilience",
+      "verdict": "pass",
+      "note": "Re-running when the paths already match pushes nothing and records at the head (5A). If a run fails after a push, a re-run recovers as 5A. The remote moving between reads fails with nothing pushed. The temp repo is removed in finally. (carried from round 2)"
+    },
+    {
+      "id": "api-contracts",
+      "verdict": "pass",
+      "note": "gh repo view JSON is read with optional fields and defaults. ls-remote output is matched on the exact refs/heads/BRANCH line. Both were checked in round 1 against two real GitHub repos, one public and one private. No HTTP or pagination. (carried from round 2)"
+    },
+    {
+      "id": "resource-management",
+      "verdict": "pass",
+      "note": "One temp dir per publish, removed in finally on every path. Every child process is awaited with output(). Nothing is left in the source repo (read-only git commands only). (carried from round 2)"
+    },
+    {
+      "id": "published-surface-hygiene",
+      "verdict": "pass",
+      "note": "README.md:29 and CLAUDE.md:87 now name spec version 2 and hash 5e526206..., the same as spec/app-spec.json, outcome-spec.v2.json and the version in the recipe source, so CR2-F1 is fixed. The two changed lines add no real repo, person, home path or session command; the only address is the generated loopback link to the request page, as before. README examples still use example-owner/... names."
+    },
+    {
+      "id": "schema-strictness",
+      "verdict": "pass",
+      "note": "All z.object without passthrough. ItemSchema.value is z.unknown by design (one structured value per fact). StatusArgsSchema is a pick of RunArgsSchema. (carried from round 2)"
+    },
+    {
+      "id": "lifetime-gc",
+      "verdict": "pass",
+      "note": "result and publish both have lifetime infinite and garbageCollection 20. (carried from round 2)"
+    },
+    {
+      "id": "crud-completeness",
+      "verdict": "na",
+      "note": "Not a CRUD lifecycle: a read-only status plus a publish that only adds fast-forward commits. Delete or update of a target repo is out of scope. (carried from round 2)"
+    },
+    {
+      "id": "preflight-checks",
+      "verdict": "pass",
+      "note": "Publish checks source, paths, overlaps, .., .git, the ref, submodules and excludes before anything is fetched or pushed. These are inline and can't be skipped, which suits a safety refusal better than a labelled, skippable check. (carried from round 2)"
+    },
+    {
+      "id": "instance-names",
+      "verdict": "pass",
+      "note": "result writes 'result'. publish writes 'publish-owner--name' (lower case; GitHub owners can't contain '--', so the names don't collide). Each spec has one shape, and no two writes in one execution share a name. (carried from round 2)"
+    },
+    {
+      "id": "data-access",
+      "verdict": "pass",
+      "note": "CR1-F1 is fixed: withStore keeps each run's store in an AsyncLocalStorage. A reviewer script overlapped two execute() calls with separate contexts, for both status and run: each read only its own record. The same script on round 1's code read through the wrong context and lost both records. Records are still read with context.readResource and written with writeResource. (carried from round 2)"
+    },
+    {
+      "id": "version-upgrades",
+      "verdict": "na",
+      "note": "First version, 2026.12.11.1. No earlier version to upgrade from. (carried from round 2)"
+    }
+  ]
+}
