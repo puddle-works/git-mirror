@@ -1,0 +1,80 @@
+id: 48a5ee86-b565-491f-a536-95f58580bfc6
+name: "@puddleworks/git-mirror"
+description: "For one target GitHub repo, report its branch's remote head, the repo's visibility and whether the head matches the last publish recorded for it; and, only when publish is true, copy selected paths from a source checkout's ref into that branch, refuse excluded files, commit, push only as a fast-forward and confirm the remote head."
+version: 1
+tags:
+  puddle: "true"
+  maxReruns: "5"
+  maxWallClock: "30m"
+
+inputs:
+  type: object
+  properties:
+    target:
+      type: string
+      description: "The target GitHub repo, owner/name."
+    branch:
+      type: string
+      description: "The target branch. Empty means the branch of the last recorded publish, else the repo's default branch."
+      default: ""
+    publish:
+      type: boolean
+      description: "Copy, commit and push. Only when true; never forced."
+      default: false
+    source:
+      type: string
+      description: "Absolute path of the source checkout. Needed when publishing."
+      default: ""
+    sourceRef:
+      type: string
+      description: "The commit, branch or tag in the source to copy from; files come from this ref, never the working tree."
+      default: "HEAD"
+    paths:
+      type: string
+      description: "Comma-separated files or folders in the source to copy; from:to puts one under another path in the target. Needed when publishing."
+      default: ""
+    exclude:
+      type: string
+      description: "Comma-separated glob patterns, such as .env,*.pem,secrets/**. A file under a listed path that matches one is refused."
+      default: ""
+    authorName:
+      type: string
+      description: "The commit author's name. Empty means the author of sourceRef's commit."
+      default: ""
+    authorEmail:
+      type: string
+      description: "The commit author's email. Empty means the author of sourceRef's commit."
+      default: ""
+    message:
+      type: string
+      description: "The commit message. Empty means Publish PATHS from SHORTSHA."
+      default: ""
+  required:
+    - target
+
+jobs:
+  - name: main
+    description: "Run git-mirror once with the user's inputs."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "Status (publish false): the repo, branch, visibility, the remote head read with git ls-remote, the last recorded publish (source ref and SHA, target SHA, time) and whether the head matches it, with one line of text per fact; no answer when no publish is recorded for the repo, so the recipe says No publish has been recorded for that repo. Publish (publish true): the files added, changed and removed, the commit, and the remote head read back with git ls-remote and whether it equals the commit; the publish is recorded in swamp data, one record per target repo, with a credential-free remote URL, once the read-back equals the pushed commit."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: git-mirror-model
+          methodName: run
+          inputs:
+            target: ${{ inputs.target }}
+            branch: ${{ inputs.branch }}
+            publish: ${{ inputs.publish }}
+            source: ${{ inputs.source }}
+            sourceRef: ${{ inputs.sourceRef }}
+            paths: ${{ inputs.paths }}
+            exclude: ${{ inputs.exclude }}
+            authorName: ${{ inputs.authorName }}
+            authorEmail: ${{ inputs.authorEmail }}
+            message: ${{ inputs.message }}

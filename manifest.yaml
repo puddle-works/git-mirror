@@ -1,12 +1,19 @@
 manifestVersion: 1
-name: "@puddleworks/puddle-template"
-version: "2026.10.26.1"
-description: "Placeholder extension from the puddle template. Replaced by the puddle's own."
+name: "@puddleworks/git-mirror"
+version: "2026.12.11.1"
+description: "For one target GitHub repo, report its branch's remote head, the repo's visibility and whether the head matches the last publish recorded for it; and, only when publish is true, copy selected paths from a source checkout's ref into that branch, refuse excluded files, commit, push only as a fast-forward and confirm the remote head."
+repository: "https://github.com/puddle-works/git-mirror"
+license: MIT
 visibility: private
+labels:
+  - puddlerouter-recipe
+  - effects-write
 additionalFiles:
   - README.md
   - LICENSE
+  - git-mirror.app-definition.json
 models:
-  - example.ts
+  - git_mirror.ts
 workflows:
-  - workflow-example.yaml
+  - workflow-git-mirror.yaml
+  - workflow-git-mirror-recipe.yaml

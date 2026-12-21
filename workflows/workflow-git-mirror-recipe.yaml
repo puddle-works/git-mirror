@@ -1,0 +1,35 @@
+id: 3ad0f7a5-106c-4391-9239-d3b56e8c6f83
+name: "@puddleworks/git-mirror-recipe"
+description: "Answer the phrases agreed for git-mirror."
+version: 1
+tags:
+  maxReruns: "3"
+  maxWallClock: "1m"
+  puddlerouterRecipe: '{"id":"git-mirror","extension":"@puddleworks/git-mirror","pattern":"^mirror status ([\\w.-]+/[\\w.-]+)(?: ?[?.!]+)?$","dataName":"result","inputs":{"target":{"capture":1,"as":"repo"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"No publish has been recorded for that repo.","source":{"url":"http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c","version":2}}'
+
+inputs:
+  type: object
+  properties:
+    target:
+      type: string
+      description: "The target GitHub repo, owner/name."
+  required:
+    - target
+
+jobs:
+  - name: main
+    description: "Answer a phrase agreed for git-mirror with the read-only status method."
+    dependsOn: []
+    weight: 0
+    steps:
+      - name: run
+        description: "Status (publish false): the repo, branch, visibility, the remote head read with git ls-remote, the last recorded publish (source ref and SHA, target SHA, time) and whether the head matches it, with one line of text per fact; no answer when no publish is recorded for the repo, so the recipe says No publish has been recorded for that repo. Publish (publish true): the files added, changed and removed, the commit, and the remote head read back with git ls-remote and whether it equals the commit; the publish is recorded in swamp data, one record per target repo, with a credential-free remote URL, once the read-back equals the pushed commit."
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+        task:
+          type: model_method
+          modelIdOrName: git-mirror-model
+          methodName: status
+          inputs:
+            target: ${{ inputs.target }}
