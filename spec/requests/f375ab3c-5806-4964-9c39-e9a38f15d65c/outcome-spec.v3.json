@@ -1,0 +1,109 @@
+{
+  "format": "puddleworks.dev/outcome-spec/v1",
+  "request": {
+    "id": "f375ab3c-5806-4964-9c39-e9a38f15d65c",
+    "title": "Publish selected files to another git repo",
+    "initialDescription": "Copy selected paths from a source ref into a target repo, scan or rewrite as configured, commit, push safely and confirm the remote head.\n\nDredge found this in 2 agent sessions (Amp) and suggests a behavior named @puddleworks/git-mirror. Scores out of 10: swampability 7, fun 4.5, enterprisiness 5.5. Both copy a file subset between repos and verify the push, differing in history and scan options..",
+    "currentProcess": "Done by hand in agent sessions: create the target repo, copy the chosen paths, commit with the source author, push (sometimes force-pushing), then check the repo's visibility and the remote head.",
+    "url": "http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c"
+  },
+  "specification": {
+    "version": 3,
+    "problemStatement": "To publish a subset of files from one repo into another, such as dotfiles into example-owner/swamp-dotfiles or plugin files into a separate plugins repo, I copy the paths by hand, commit with the source author, push and then run git ls-remote to confirm the remote head. I have to remember to keep the push a fast-forward and to check what I copied.",
+    "desiredOutcome": "A swamp behavior, @puddleworks/git-mirror, that reports whether a target repo's branch matches the last publish recorded for it and, only when asked, copies selected paths from a source ref into the target repo, refuses excluded files, commits, pushes as a fast-forward and confirms the remote head. A recipe answers \"mirror status example-owner/swamp-dotfiles\" without calling a model.",
+    "scope": {
+      "in": [
+        "A target GitHub repo (owner/name) and branch, a source checkout and ref, and a list of paths to copy",
+        "Status: the target branch's remote head (git ls-remote), the repo's visibility, and whether the head matches the last publish recorded in swamp data",
+        "Publishing, only when the publish input is true: copy the paths from the source ref, refuse files matching a given exclude list, commit with a given author, push only if it is a fast-forward of the remote branch, then re-read the remote head",
+        "The answer: target branch head, visibility, last recorded publish (source ref, target SHA, time) and whether they match"
+      ],
+      "out": [
+        "Creating target repos (see #93)",
+        "Full secret and history leak scanning (see #101)",
+        "Force pushes of any kind, including --force-with-lease",
+        "Rewriting history or copying history from the source"
+      ]
+    },
+    "constraints": [
+      "The recipe never copies, commits or pushes; it only reads",
+      "A publish happens only when the publish input is explicitly true, and never forces",
+      "Answered without calling any model",
+      "Remote URLs are recorded without credentials; credential values are never recorded"
+    ],
+    "assumptions": [
+      "gh and git are logged in with push access to the target repos",
+      "Each target repo has one source configured as inputs to the run"
+    ],
+    "acceptanceCriteria": [
+      {
+        "id": "AC1",
+        "text": "Asked \"mirror status puddle-works/git-mirror\", it answers the remote head of the target branch, the repo's visibility and whether it matches the last recorded publish"
+      },
+      {
+        "id": "AC2",
+        "text": "Asked \"mirror status puddle-works/puddle-tooling\", it answers the same for puddle-works/puddle-tooling"
+      },
+      {
+        "id": "AC3",
+        "text": "When no publish has been recorded for the repo, the answer is \"No publish has been recorded for that repo.\""
+      },
+      {
+        "id": "AC4",
+        "text": "With publish=true, it commits only the listed paths, refuses any file on the exclude list, and pushes only when the remote branch is an ancestor of the new commit"
+      },
+      {
+        "id": "AC5",
+        "text": "After a publish, it reports the remote head read back with git ls-remote and it equals the pushed commit"
+      },
+      {
+        "id": "AC6",
+        "text": "When the push would not be a fast-forward, nothing is pushed and it says so"
+      }
+    ],
+    "recipe": {
+      "examples": [
+        {
+          "phrase": "mirror status puddle-works/git-mirror",
+          "answer": "The remote head of puddle-works/git-mirror's target branch, its visibility, and whether it matches the last recorded publish."
+        },
+        {
+          "phrase": "mirror status puddle-works/puddle-tooling",
+          "answer": "The same status for puddle-works/puddle-tooling."
+        }
+      ],
+      "pieces": [
+        {
+          "name": "target",
+          "shape": "repo"
+        }
+      ],
+      "whenEmpty": "No publish has been recorded for that repo.",
+      "candidateExtensions": []
+    },
+    "effects": {
+      "kind": "write",
+      "changes": [
+        "Commits the selected paths to the target repo and pushes them as a fast-forward, only when the publish input is true"
+      ]
+    },
+    "changeSummary": "The agreed example phrases name example-owner repos that GitHub does not have, so they can never be answered through puddlerouter; they now name public puddle-works repos."
+  },
+  "agreement": {
+    "agreedBy": {
+      "name": "owner",
+      "email": ""
+    },
+    "agreedAt": "2026-12-21T15:51:39.788Z",
+    "specHash": "326cb26c0edf9a391c7d72dad2f04d151cef4e537cf375d86ce3e0b52b05a2ca"
+  },
+  "participants": [
+    {
+      "role": "outcome_owner",
+      "name": "owner",
+      "email": ""
+    }
+  ],
+  "openQuestions": [],
+  "exportedAt": "2026-12-21T20:31:05.892Z"
+}

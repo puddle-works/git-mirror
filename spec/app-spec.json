@@ -87,12 +87,12 @@
     "recipe": {
       "examples": [
         {
-          "phrase": "mirror status example-owner/swamp-dotfiles",
-          "answer": "The remote head of example-owner/swamp-dotfiles' target branch, its visibility, and whether it matches the last recorded publish."
+          "phrase": "mirror status puddle-works/git-mirror",
+          "answer": "The remote head of puddle-works/git-mirror's target branch, its visibility, and whether it matches the last recorded publish."
         },
         {
-          "phrase": "mirror status example-owner/dotfiles",
-          "answer": "The same status for example-owner/dotfiles."
+          "phrase": "mirror status puddle-works/puddle-tooling",
+          "answer": "The same status for puddle-works/puddle-tooling."
         }
       ],
       "pieces": [
@@ -111,7 +111,7 @@
   },
   "source": {
     "url": "http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c",
-    "version": 2,
-    "specHash": "5e5262065e6e0ee675b7e224cf63a8cac10ba63b35865064e25a3f0d1090bd6b"
+    "version": 3,
+    "specHash": "326cb26c0edf9a391c7d72dad2f04d151cef4e537cf375d86ce3e0b52b05a2ca"
   }
 }
