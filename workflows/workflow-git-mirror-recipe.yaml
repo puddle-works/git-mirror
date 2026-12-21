@@ -5,7 +5,7 @@ version: 1
 tags:
   maxReruns: "3"
   maxWallClock: "1m"
-  puddlerouterRecipe: '{"id":"git-mirror","extension":"@puddleworks/git-mirror","pattern":"^mirror status ([\\w.-]+/[\\w.-]+)(?: ?[?.!]+)?$","dataName":"result","inputs":{"target":{"capture":1,"as":"repo"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"No publish has been recorded for that repo.","source":{"url":"http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c","version":2}}'
+  puddlerouterRecipe: '{"id":"git-mirror","extension":"@puddleworks/git-mirror","pattern":"^mirror status ([\\w.-]+/[\\w.-]+)(?: ?[?.!]+)?$","dataName":"result","inputs":{"target":{"capture":1,"as":"repo"}},"each":{"path":"items","line":"{text}"},"template":"{lines}","empty":"No publish has been recorded for that repo.","source":{"url":"http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c","version":3}}'
 
 inputs:
   type: object

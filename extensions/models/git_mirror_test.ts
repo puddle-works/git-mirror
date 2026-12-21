@@ -276,7 +276,8 @@ async function world(
   const defaultBranch: Record<string, string> = {};
   for (const [target, files] of Object.entries(targets)) {
     bares[target] = await makeTarget(root, target.replace("/", "--"), files);
-    visibility[target] = target.endsWith("dotfiles") ? "private" : "public";
+    // One test repo reads as private, so the tests see both values.
+    visibility[target] = target.endsWith("puddle-tooling") ? "private" : "public";
   }
   const urlStub = stub(behaviour, "remoteUrl", (t: string) => {
     if (!bares[t]) throw new Error(`no test repo for ${t}`);
@@ -311,7 +312,7 @@ async function world(
 
 function args(over: Partial<ReturnType<typeof RunArgsSchema.parse>>) {
   return RunArgsSchema.parse({
-    target: "example-owner/swamp-dotfiles",
+    target: "puddle-works/git-mirror",
     ...over,
   });
 }
@@ -339,13 +340,13 @@ const SOURCE_FILES = {
 
 Deno.test("AC1, AC2: status answers head, visibility and a match after a publish", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
-    "example-owner/dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
+    "puddle-works/puddle-tooling": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   const sha = await makeRepo(src, SOURCE_FILES);
   for (
-    const target of ["example-owner/swamp-dotfiles", "example-owner/dotfiles"]
+    const target of ["puddle-works/git-mirror", "puddle-works/puddle-tooling"]
   ) {
     await runIn(w, { target, publish: true, source: src, paths: "zsh" });
     const pushed = await head(w.bares[target]);
@@ -363,18 +364,18 @@ Deno.test("AC1, AC2: status answers head, visibility and a match after a publish
     assertStringIncludes(fact(items, "matches").text, "matches");
   }
   // Someone else moves one target: it no longer matches.
-  await pushCompeting(w.root, w.bares["example-owner/dotfiles"]);
-  const moved = await runIn(w, { target: "example-owner/dotfiles" });
+  await pushCompeting(w.root, w.bares["puddle-works/puddle-tooling"]);
+  const moved = await runIn(w, { target: "puddle-works/puddle-tooling" });
   assertEquals(fact(moved, "matches").value, false);
   assertEquals(
     fact(moved, "head").value,
-    await head(w.bares["example-owner/dotfiles"]),
+    await head(w.bares["puddle-works/puddle-tooling"]),
   );
 });
 
 Deno.test("AC3: no recorded publish gives no answer, and the recipe says so", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   assertEquals(await runIn(w, {}), []);
   const recipe = parseYaml(
@@ -391,7 +392,7 @@ Deno.test("AC3: no recorded publish gives no answer, and the recipe says so", as
 
 Deno.test("AC3: a record for another branch than the one asked gives no answer", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
@@ -402,13 +403,13 @@ Deno.test("AC3: a record for another branch than the one asked gives no answer",
 
 Deno.test("AC4: publish commits only the listed paths, mirrored, on top of the old head", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": {
+    "puddle-works/git-mirror": {
       "keep.txt": "keep\n",
       "guardrails/old.ts": "deleted in the source\n",
       "guardrails/index.ts": "old\n",
     },
   });
-  const before = await head(w.bares["example-owner/swamp-dotfiles"]);
+  const before = await head(w.bares["puddle-works/git-mirror"]);
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
   const items = await runIn(w, {
@@ -416,7 +417,7 @@ Deno.test("AC4: publish commits only the listed paths, mirrored, on top of the o
     source: src,
     paths: "plugins/guardrails:guardrails, zsh/.zshrc",
   });
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   assertEquals(await tree(bare), {
     "keep.txt": "keep",
     "guardrails/index.ts": "export const x = 1;",
@@ -443,7 +444,7 @@ Deno.test("AC4: publish commits only the listed paths, mirrored, on top of the o
 
 Deno.test("AC4: the given author and message are used", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
@@ -455,7 +456,7 @@ Deno.test("AC4: the given author and message are used", async () => {
     authorEmail: "given@example.com",
     message: "Mirror zsh",
   });
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   assertEquals(
     await git(bare, "log", "-1", "--format=%an <%ae>|%s", "main"),
     "Given Name <given@example.com>|Mirror zsh",
@@ -464,14 +465,14 @@ Deno.test("AC4: the given author and message are used", async () => {
 
 Deno.test("AC4: the default message names the paths and the source commit", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   const sha = await makeRepo(src, SOURCE_FILES);
   await runIn(w, { publish: true, source: src, paths: "zsh,other.txt" });
   assertEquals(
     await git(
-      w.bares["example-owner/swamp-dotfiles"],
+      w.bares["puddle-works/git-mirror"],
       "log",
       "-1",
       "--format=%s",
@@ -483,7 +484,7 @@ Deno.test("AC4: the default message names the paths and the source commit", asyn
 
 Deno.test("AC4: files come from sourceRef, not the working tree", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
@@ -491,18 +492,18 @@ Deno.test("AC4: files come from sourceRef, not the working tree", async () => {
   await writeFiles(src, { "zsh/.zshrc": "uncommitted\n" });
   await runIn(w, { publish: true, source: src, sourceRef: "v1", paths: "zsh" });
   assertEquals(
-    (await tree(w.bares["example-owner/swamp-dotfiles"]))["zsh/.zshrc"],
+    (await tree(w.bares["puddle-works/git-mirror"]))["zsh/.zshrc"],
     "export A=1",
   );
 });
 
 async function excludedFileRefuses(exclude: string, file: string) {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, { ...SOURCE_FILES, [file]: "secret\n" });
-  const before = await head(w.bares["example-owner/swamp-dotfiles"]);
+  const before = await head(w.bares["puddle-works/git-mirror"]);
   const err = await assertRejects(
     () =>
       runIn(w, {
@@ -517,7 +518,7 @@ async function excludedFileRefuses(exclude: string, file: string) {
     (err as Error).message,
     "Nothing was committed or pushed",
   );
-  assertEquals(await head(w.bares["example-owner/swamp-dotfiles"]), before);
+  assertEquals(await head(w.bares["puddle-works/git-mirror"]), before);
   assertEquals(w.store.writes, 0);
 }
 
@@ -535,7 +536,7 @@ Deno.test("AC4: an excluded file (*.pem) refuses the whole publish and pushes no
 
 Deno.test("AC4: an exclude pattern is matched against the target path too", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
@@ -554,18 +555,18 @@ Deno.test("AC4: an exclude pattern is matched against the target path too", asyn
 
 Deno.test("AC5: after a publish, the head read back equals the pushed commit and is recorded", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   const sha = await makeRepo(src, SOURCE_FILES);
   const items = await runIn(w, { publish: true, source: src, paths: "zsh" });
-  const pushed = await head(w.bares["example-owner/swamp-dotfiles"]);
+  const pushed = await head(w.bares["puddle-works/git-mirror"]);
   assertEquals(fact(items, "commit").value, pushed);
   assertEquals(fact(items, "readBack").value, pushed);
   assertEquals(fact(items, "equal").value, true);
   assertStringIncludes(fact(items, "readBack").text, "ls-remote");
   const record = w.store.records.get(
-    recordName("example-owner/swamp-dotfiles"),
+    recordName("puddle-works/git-mirror"),
   )!;
   assertEquals(record.targetSha, pushed);
   assertEquals(record.sourceSha, sha);
@@ -575,11 +576,11 @@ Deno.test("AC5: after a publish, the head read back equals the pushed commit and
 
 Deno.test("AC6: when the target moved before the push, nothing is pushed and it says so", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   const real = behaviour.lsRemote;
   let calls = 0;
   using _ls = stub(
@@ -605,11 +606,11 @@ Deno.test("AC6: when the target moved before the push, nothing is pushed and it 
 
 Deno.test("AC6: a push the remote refuses pushes nothing and says so", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   // The remote moves after the last check, which still sees the old head:
   // git itself refuses the non-fast-forward push.
   const real = behaviour.lsRemote;
@@ -640,7 +641,7 @@ Deno.test("AC6: a push the remote refuses pushes nothing and says so", async () 
 });
 
 Deno.test("4A: a branch that does not exist yet is created with one root commit", async () => {
-  await using w = await world({ "example-owner/swamp-dotfiles": null });
+  await using w = await world({ "puddle-works/git-mirror": null });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
   const items = await runIn(w, {
@@ -649,7 +650,7 @@ Deno.test("4A: a branch that does not exist yet is created with one root commit"
     paths: "zsh",
     branch: "main",
   });
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   assertEquals(await git(bare, "rev-list", "--count", "main"), "1");
   assertEquals(await tree(bare), { "zsh/.zshrc": "export A=1" });
   assertEquals(fact(items, "equal").value, true);
@@ -657,21 +658,21 @@ Deno.test("4A: a branch that does not exist yet is created with one root commit"
 
 Deno.test("5A: paths that already match push nothing but record the publish", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": {
+    "puddle-works/git-mirror": {
       "keep.txt": "keep\n",
       "zsh/.zshrc": "export A=1\n",
     },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   const before = await head(bare);
   const items = await runIn(w, { publish: true, source: src, paths: "zsh" });
   assertEquals(await head(bare), before);
   assertEquals(fact(items, "commit").value, null);
   assertStringIncludes(fact(items, "commit").text, "Nothing to publish");
   const record = w.store.records.get(
-    recordName("example-owner/swamp-dotfiles"),
+    recordName("puddle-works/git-mirror"),
   )!;
   assertEquals(record.targetSha, before);
   assertEquals(record.pushed, false);
@@ -680,9 +681,9 @@ Deno.test("5A: paths that already match push nothing but record the publish", as
 
 Deno.test("the recipe's status run changes nothing: no push, no record", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   const before = await git(bare, "for-each-ref");
   await runIn(w, {});
   assertEquals(await git(bare, "for-each-ref"), before);
@@ -691,17 +692,17 @@ Deno.test("the recipe's status run changes nothing: no push, no record", async (
 
 Deno.test("the record has a credential-free URL and no absolute source path", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/dotfiles`;
   await makeRepo(src, SOURCE_FILES);
   await runIn(w, { publish: true, source: src, paths: "zsh" });
   const record = w.store.records.get(
-    recordName("example-owner/swamp-dotfiles"),
+    recordName("puddle-works/git-mirror"),
   )!;
   assertEquals(
     record.remoteUrl,
-    "https://github.com/example-owner/swamp-dotfiles.git",
+    "https://github.com/puddle-works/git-mirror.git",
   );
   assertEquals(record.sourceName, "dotfiles");
   assert(
@@ -712,8 +713,8 @@ Deno.test("the record has a credential-free URL and no absolute source path", as
 
 Deno.test("remoteUrl is the plain https URL, with no credentials", () => {
   assertEquals(
-    behaviour.remoteUrl("example-owner/dotfiles"),
-    "https://github.com/example-owner/dotfiles.git",
+    behaviour.remoteUrl("puddle-works/puddle-tooling"),
+    "https://github.com/puddle-works/puddle-tooling.git",
   );
 });
 
@@ -726,11 +727,11 @@ Deno.test("recordName is one name per repo, in lower case", () => {
 
 Deno.test("bad inputs fail the run before anything is pushed", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   const before = await head(bare);
   const cases: Array<[Parameters<typeof args>[0], string]> = [
     [{ target: "not-a-repo" }, "owner/name"],
@@ -782,12 +783,25 @@ Deno.test("recipe: both agreed phrases match and capture the repo", async () => 
     ),
   ) as { tags: { puddlerouterRecipe: string } };
   const tag = JSON.parse(recipe.tags.puddlerouterRecipe);
+  const spec = JSON.parse(
+    await Deno.readTextFile(
+      new URL("../../spec/app-spec.json", import.meta.url),
+    ),
+  ) as {
+    specification: { recipe: { examples: Array<{ phrase: string }> } };
+    source: { version: number };
+  };
+  const phrases = spec.specification.recipe.examples.map((e) => e.phrase);
+  assertEquals(phrases, [
+    "mirror status puddle-works/git-mirror",
+    "mirror status puddle-works/puddle-tooling",
+  ]);
+  assertEquals(tag.source.version, spec.source.version);
   const repoShape = /^[A-Za-z0-9-]+\/[\w.-]+$/;
-  for (
-    const repo of ["example-owner/swamp-dotfiles", "example-owner/dotfiles"]
-  ) {
-    const m = new RegExp(tag.pattern).exec(`mirror status ${repo}`);
-    assert(m, repo);
+  for (const phrase of phrases) {
+    const repo = phrase.replace(/^mirror status /, "");
+    const m = new RegExp(tag.pattern).exec(phrase);
+    assert(m, phrase);
     assertEquals(m[1], repo);
     assertMatch(m[1], repoShape);
   }
@@ -823,19 +837,19 @@ Deno.test("status takes only target and branch", () => {
 
 Deno.test("the status method answers as run does and writes only its result", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
   await runIn(w, { publish: true, source: src, paths: "zsh" });
-  const bare = w.bares["example-owner/swamp-dotfiles"];
+  const bare = w.bares["puddle-works/git-mirror"];
   const refs = await git(bare, "for-each-ref");
   const record = w.store.records.get(
-    recordName("example-owner/swamp-dotfiles"),
+    recordName("puddle-works/git-mirror"),
   )!;
   const writes: Array<{ specName: string; data: Record<string, unknown> }> = [];
   const out = await model.methods.status.execute({
-    target: "example-owner/swamp-dotfiles",
+    target: "puddle-works/git-mirror",
     branch: "",
   }, {
     globalArgs: SETTINGS,
@@ -845,7 +859,7 @@ Deno.test("the status method answers as run does and writes only its result", as
     },
     readResource: (name) =>
       Promise.resolve(
-        name === recordName("example-owner/swamp-dotfiles")
+        name === recordName("puddle-works/git-mirror")
           ? { ...record }
           : null,
       ),
@@ -861,11 +875,11 @@ Deno.test("the status method answers as run does and writes only its result", as
 
 Deno.test("the status method gives no answer when no publish is recorded", async () => {
   await using _w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const writes: Array<Record<string, unknown>> = [];
   await model.methods.status.execute({
-    target: "example-owner/swamp-dotfiles",
+    target: "puddle-works/git-mirror",
     branch: "",
   }, {
     globalArgs: SETTINGS,
@@ -880,7 +894,7 @@ Deno.test("the status method gives no answer when no publish is recorded", async
 
 Deno.test("AC4: files are the committed blobs, whatever .gitattributes says (export-ignore, export-subst)", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "pub/b": "old b\n" },
+    "puddle-works/git-mirror": { "pub/b": "old b\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, {
@@ -890,7 +904,7 @@ Deno.test("AC4: files are the committed blobs, whatever .gitattributes says (exp
     "pub/c": "v=$Format:%h$\n",
   });
   await runIn(w, { publish: true, source: src, paths: "pub" });
-  assertEquals(await tree(w.bares["example-owner/swamp-dotfiles"]), {
+  assertEquals(await tree(w.bares["puddle-works/git-mirror"]), {
     "pub/a": "a",
     "pub/b": "b",
     "pub/c": "v=$Format:%h$",
@@ -899,7 +913,7 @@ Deno.test("AC4: files are the committed blobs, whatever .gitattributes says (exp
 
 Deno.test("AC4: executable bits and symlinks are kept", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, { "bin/run.sh": "#!/bin/sh\n" });
@@ -909,7 +923,7 @@ Deno.test("AC4: executable bits and symlinks are kept", async () => {
   await git(src, "commit", "-q", "--no-verify", "-m", "modes");
   await runIn(w, { publish: true, source: src, paths: "bin" });
   const modes = await git(
-    w.bares["example-owner/swamp-dotfiles"],
+    w.bares["puddle-works/git-mirror"],
     "ls-tree",
     "-r",
     "main",
@@ -921,7 +935,7 @@ Deno.test("AC4: executable bits and symlinks are kept", async () => {
 
 Deno.test("an exclude pattern starting with / matches only from the root", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
@@ -932,38 +946,38 @@ Deno.test("an exclude pattern starting with / matches only from the root", async
     exclude: "/guardrails/**",
   });
   assert(
-    (await tree(w.bares["example-owner/swamp-dotfiles"]))[
+    (await tree(w.bares["puddle-works/git-mirror"]))[
       "plugins/guardrails/index.ts"
     ],
   );
 });
 
 Deno.test("an empty repo with no default branch needs branch", async () => {
-  await using w = await world({ "example-owner/swamp-dotfiles": null });
+  await using w = await world({ "puddle-works/git-mirror": null });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
-  w.defaultBranch["example-owner/swamp-dotfiles"] = "";
+  w.defaultBranch["puddle-works/git-mirror"] = "";
   await assertRejects(
     () => runIn(w, { publish: true, source: src, paths: "zsh" }),
     Error,
     "give branch",
   );
-  assertEquals(await head(w.bares["example-owner/swamp-dotfiles"]), null);
+  assertEquals(await head(w.bares["puddle-works/git-mirror"]), null);
 });
 
 async function folderPatternRefuses(exclude: string, file: string) {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, { ...SOURCE_FILES, [file]: "secret\n" });
-  const before = await head(w.bares["example-owner/swamp-dotfiles"]);
+  const before = await head(w.bares["puddle-works/git-mirror"]);
   await assertRejects(
     () => runIn(w, { publish: true, source: src, paths: "zsh", exclude }),
     Error,
     file,
   );
-  assertEquals(await head(w.bares["example-owner/swamp-dotfiles"]), before);
+  assertEquals(await head(w.bares["puddle-works/git-mirror"]), before);
 }
 
 Deno.test("R2-F1: a folder pattern (secrets) refuses every file below that folder", async () => {
@@ -980,7 +994,7 @@ Deno.test("R2-F1: a folder pattern (zsh/private) refuses every file below that f
 
 Deno.test("R2-F3: the target's .gitattributes can't change a copied blob", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": {
+    "puddle-works/git-mirror": {
       ".gitattributes": "* text eol=crlf\n*.dat filter=nosuch\n",
       "keep.txt": "keep\n",
     },
@@ -994,7 +1008,7 @@ Deno.test("R2-F3: the target's .gitattributes can't change a copied blob", async
   await runIn(w, { publish: true, source: src, paths: "zsh" });
   assertEquals(
     await git(
-      w.bares["example-owner/swamp-dotfiles"],
+      w.bares["puddle-works/git-mirror"],
       "ls-tree",
       "-r",
       "main",
@@ -1006,7 +1020,7 @@ Deno.test("R2-F3: the target's .gitattributes can't change a copied blob", async
 
 Deno.test("R2-F3: a global hooks path can't run on the commit", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
@@ -1042,7 +1056,7 @@ function later<T>(ms: number, fn: () => Promise<T>): Promise<T> {
 
 Deno.test("CR1-F1: two runs at once each read their own store", async () => {
   await using w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const src = `${w.root}/src`;
   await makeRepo(src, SOURCE_FILES);
@@ -1085,7 +1099,7 @@ Deno.test("CR1-F2: run logs at info when it starts and when it ends, never the s
   const logs: Logged[] = [];
   await model.methods.run.execute(
     RunArgsSchema.parse({
-      target: "example-owner/dotfiles",
+      target: "puddle-works/puddle-tooling",
       branch: "main",
       publish: true,
       source,
@@ -1099,20 +1113,20 @@ Deno.test("CR1-F2: run logs at info when it starts and when it ends, never the s
   );
   const info = logs.filter((l) => l.level === "info");
   assert(info.length >= 2, JSON.stringify(logs));
-  assertEquals(info[0].props.target, "example-owner/dotfiles");
+  assertEquals(info[0].props.target, "puddle-works/puddle-tooling");
   assertEquals(info[0].props.branch, "main");
-  assertEquals(info.at(-1)!.props.target, "example-owner/dotfiles");
+  assertEquals(info.at(-1)!.props.target, "puddle-works/puddle-tooling");
   assertEquals(info.at(-1)!.props.commit, "c0ffee1234");
   assert(!JSON.stringify(logs).includes(source), JSON.stringify(logs));
 });
 
 Deno.test("CR1-F2: status logs at info when it starts and when it ends", async () => {
   await using _w = await world({
-    "example-owner/swamp-dotfiles": { "keep.txt": "keep\n" },
+    "puddle-works/git-mirror": { "keep.txt": "keep\n" },
   });
   const logs: Logged[] = [];
   await model.methods.status.execute(
-    StatusArgsSchema.parse({ target: "example-owner/swamp-dotfiles" }),
+    StatusArgsSchema.parse({ target: "puddle-works/git-mirror" }),
     {
       globalArgs: SETTINGS,
       writeResource: (_s, name) => Promise.resolve({ name }),
@@ -1122,6 +1136,18 @@ Deno.test("CR1-F2: status logs at info when it starts and when it ends", async (
   );
   const info = logs.filter((l) => l.level === "info");
   assert(info.length >= 2, JSON.stringify(logs));
-  assertEquals(info[0].props.target, "example-owner/swamp-dotfiles");
-  assertEquals(info.at(-1)!.props.target, "example-owner/swamp-dotfiles");
+  assertEquals(info[0].props.target, "puddle-works/git-mirror");
+  assertEquals(info.at(-1)!.props.target, "puddle-works/git-mirror");
+});
+
+Deno.test("the model's version is the manifest's, with an upgrade entry for it", async () => {
+  const manifest = parseYaml(
+    await Deno.readTextFile(new URL("../../manifest.yaml", import.meta.url)),
+  ) as { version: string };
+  assertEquals(model.version, manifest.version);
+  const upgrades = (model as unknown as {
+    upgrades?: Array<{ toVersion: string; description: string }>;
+  }).upgrades ?? [];
+  assertEquals(upgrades.at(-1)?.toVersion, manifest.version);
+  assertEquals(manifest.version, "2026.12.21.1");
 });

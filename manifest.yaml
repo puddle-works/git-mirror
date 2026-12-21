@@ -1,10 +1,10 @@
 manifestVersion: 1
 name: "@puddleworks/git-mirror"
-version: "2026.12.11.1"
+version: "2026.12.21.1"
 description: "For one target GitHub repo, report its branch's remote head, the repo's visibility and whether the head matches the last publish recorded for it; and, only when publish is true, copy selected paths from a source checkout's ref into that branch, refuse excluded files, commit, push only as a fast-forward and confirm the remote head."
 repository: "https://github.com/puddle-works/git-mirror"
 license: MIT
-visibility: private
+visibility: public
 labels:
   - puddlerouter-recipe
   - effects-write

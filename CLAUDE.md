@@ -84,7 +84,7 @@ It holds one puddle: one extension with one bounded purpose.
 Publish selected files to another git repo. Built by puddleworks-factory from the app spec `git-mirror`;
 the specification below was agreed before it was handed over.
 
-Spec: [where it was agreed](http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c), version 2, hash `5e5262065e6e0ee675b7e224cf63a8cac10ba63b35865064e25a3f0d1090bd6b`.
+Spec: [where it was agreed](http://127.0.0.1:3002/requests/f375ab3c-5806-4964-9c39-e9a38f15d65c), version 3, hash `326cb26c0edf9a391c7d72dad2f04d151cef4e537cf375d86ce3e0b52b05a2ca`.
 
 ## Bounded purpose
 
@@ -145,10 +145,10 @@ way.
 
 These phrases were agreed for this app:
 
-- "mirror status example-owner/swamp-dotfiles": The remote head of example-owner/swamp-dotfiles' target branch, its visibility, and whether it matches the last recorded publish.
-- "mirror status example-owner/dotfiles": The same status for example-owner/dotfiles.
+- "mirror status puddle-works/git-mirror": The remote head of puddle-works/git-mirror's target branch, its visibility, and whether it matches the last recorded publish.
+- "mirror status puddle-works/puddle-tooling": The same status for puddle-works/puddle-tooling.
 
-`workflows/workflow-git-mirror-recipe.yaml` sends them to `run`. To finish it:
+`workflows/workflow-git-mirror-recipe.yaml` sends them to `status`. To finish it:
 
 1. In its `puddlerouterRecipe` tag, set `each.line` to one line of the answer,
    using fields of each item in `items`, like `{title}`, and make

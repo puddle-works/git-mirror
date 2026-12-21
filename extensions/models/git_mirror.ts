@@ -789,8 +789,18 @@ function storeFrom(
 /** The `@puddleworks/git-mirror` model: `run` (status, or a publish when asked) and the read-only `status`. */
 export const model = {
   type: "@puddleworks/git-mirror",
-  version: "2026.12.11.1",
+  version: "2026.12.21.1",
   globalArguments: GlobalArgsSchema,
+  upgrades: [
+    {
+      toVersion: "2026.12.21.1",
+      description:
+        "Spec version 3: the recipe's example phrases name public puddle-works " +
+        "repos. The behaviour, inputs and records are unchanged. No data " +
+        "migration required.",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+  ],
   resources: {
     result: {
       description:
