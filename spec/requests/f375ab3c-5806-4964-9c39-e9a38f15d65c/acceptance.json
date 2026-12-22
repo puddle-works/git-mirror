@@ -1,8 +1,62 @@
-{"criteria": [
- {"id": "AC1", "tests": ["AC1, AC2: status answers head, visibility and a match after a publish", "recipe: both agreed phrases match and capture the repo", "the status method answers as run does and writes only its result"]},
- {"id": "AC2", "tests": ["AC1, AC2: status answers head, visibility and a match after a publish", "recipe: both agreed phrases match and capture the repo"]},
- {"id": "AC3", "tests": ["AC3: no recorded publish gives no answer, and the recipe says so", "AC3: a record for another branch than the one asked gives no answer", "the status method gives no answer when no publish is recorded"], "manual": {"check": "Ran the real status() and run(publish=false) on the round 1 candidate against the owner's two real target repos, one public and one private (real gh and git ls-remote, no record): both return [], so the recipe gives its empty answer", "by": "independent reviewer", "passed": true}},
- {"id": "AC4", "tests": ["AC4: publish commits only the listed paths, mirrored, on top of the old head", "AC4: files come from sourceRef, not the working tree", "AC4: an excluded file (.env) refuses the whole publish and pushes nothing", "AC4: an excluded file (secrets/**) refuses the whole publish and pushes nothing", "AC4: an excluded file (*.pem) refuses the whole publish and pushes nothing", "AC4: an exclude pattern is matched against the target path too", "R2-F1: a folder pattern (secrets) refuses every file below that folder", "R2-F1: a folder pattern (.ssh) refuses every file below that folder", "R2-F1: a folder pattern (zsh/private) refuses every file below that folder", "AC6: when the target moved before the push, nothing is pushed and it says so", "AC6: a push the remote refuses pushes nothing and says so"]},
- {"id": "AC5", "tests": ["AC5: after a publish, the head read back equals the pushed commit and is recorded", "4A: a branch that does not exist yet is created with one root commit"]},
- {"id": "AC6", "tests": ["AC6: when the target moved before the push, nothing is pushed and it says so", "AC6: a push the remote refuses pushes nothing and says so"]}
-]}
+{
+  "criteria": [
+    {
+      "id": "AC1",
+      "tests": [
+        "AC1, AC2: status answers head, visibility and a match after a publish",
+        "recipe: both agreed phrases match and capture the repo",
+        "the status method answers as run does and writes only its result"
+      ]
+    },
+    {
+      "id": "AC2",
+      "tests": [
+        "AC1, AC2: status answers head, visibility and a match after a publish",
+        "recipe: both agreed phrases match and capture the repo"
+      ]
+    },
+    {
+      "id": "AC3",
+      "tests": [
+        "AC3: no recorded publish gives no answer, and the recipe says so",
+        "AC3: a record for another branch than the one asked gives no answer",
+        "the status method gives no answer when no publish is recorded"
+      ],
+      "manual": {
+        "check": "Ran the real status method at the version 3 candidate on puddle-works/git-mirror and puddle-works/puddle-tooling with real gh and git ls-remote and no stored record: both gave no items, so the recipe text is its empty answer, 'No publish has been recorded for that repo.'",
+        "by": "independent reviewer",
+        "passed": true
+      }
+    },
+    {
+      "id": "AC4",
+      "tests": [
+        "AC4: publish commits only the listed paths, mirrored, on top of the old head",
+        "AC4: files come from sourceRef, not the working tree",
+        "AC4: an excluded file (.env) refuses the whole publish and pushes nothing",
+        "AC4: an excluded file (secrets/**) refuses the whole publish and pushes nothing",
+        "AC4: an excluded file (*.pem) refuses the whole publish and pushes nothing",
+        "AC4: an exclude pattern is matched against the target path too",
+        "R2-F1: a folder pattern (secrets) refuses every file below that folder",
+        "R2-F1: a folder pattern (.ssh) refuses every file below that folder",
+        "R2-F1: a folder pattern (zsh/private) refuses every file below that folder",
+        "AC6: when the target moved before the push, nothing is pushed and it says so",
+        "AC6: a push the remote refuses pushes nothing and says so"
+      ]
+    },
+    {
+      "id": "AC5",
+      "tests": [
+        "AC5: after a publish, the head read back equals the pushed commit and is recorded",
+        "4A: a branch that does not exist yet is created with one root commit"
+      ]
+    },
+    {
+      "id": "AC6",
+      "tests": [
+        "AC6: when the target moved before the push, nothing is pushed and it says so",
+        "AC6: a push the remote refuses pushes nothing and says so"
+      ]
+    }
+  ]
+}
